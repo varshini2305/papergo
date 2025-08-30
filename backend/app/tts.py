@@ -16,7 +16,7 @@ except ImportError:
     PYDUB_AVAILABLE = False
     print("Warning: pydub not available. MP3 output will not work. Install with: pip install pydub")
 
-TTS_ENGINE_CHOICES = ["pyttsx3", "vibevoice_large"]
+TTS_ENGINE_CHOICES = ["pyttsx3", "vibevoice_large", "vibevoice_direct"]
 
 # Global variable to store the VibeVoice model and pipeline
 _VIBEVOICE_MODEL = None
@@ -112,6 +112,8 @@ async def synthesize_speech(text: str, opts: TTSOptions) -> str:
     engine = (opts.engine or "pyttsx3").lower()
     if engine == "vibevoice_large":
         return await _synth_vibevoice_large(text, opts)
+    elif engine == "vibevoice_direct":
+        return await _synth_vibevoice_direct(text, opts)
     return await _synth_pyttsx3(text, opts)
 
 
@@ -354,6 +356,34 @@ async def _synth_vibevoice_large(text: str, opts: TTSOptions) -> str:
                 print(f"Cleaned up partial file: {out_path}")
             except:
                 pass
+        raise e
+
+
+async def _synth_vibevoice_direct(text: str, opts: TTSOptions) -> str:
+    """High-quality TTS using VibeVoice model directly with voice persona selection"""
+    try:
+        from .vibevoice_tts import get_vibevoice_tts, VibeVoiceOptions
+        
+        # Get VibeVoice TTS instance
+        vibevoice_tts = get_vibevoice_tts()
+        
+        # Convert TTSOptions to VibeVoiceOptions
+        vibevoice_opts = VibeVoiceOptions(
+            voice_persona=opts.voice or "en-Maya_woman",
+            cfg_scale=1.3,
+            ddpm_steps=10,
+            output_format=opts.output_format,
+            chunk_size=500
+        )
+        
+        # Generate speech
+        output_path = vibevoice_tts.synthesize_speech(text, vibevoice_opts)
+        
+        print(f"✓ VibeVoice direct synthesis completed: {output_path}")
+        return output_path
+        
+    except Exception as e:
+        print(f"VibeVoice direct synthesis failed: {e}")
         raise e
 
 

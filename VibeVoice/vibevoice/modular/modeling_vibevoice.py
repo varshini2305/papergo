@@ -259,7 +259,7 @@ class VibeVoiceForConditionalGeneration(VibeVoicePreTrainedModel):
                     "constant",
                     0,
                 )
-            print("✅ Tied input and output embeddings using standard assignment.")
+            print("Tied input and output embeddings using standard assignment.")
         else:
             print("ℹ️  tie_word_embeddings is False, not tying weights.")
 

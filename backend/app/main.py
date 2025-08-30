@@ -18,6 +18,7 @@ from pydantic import BaseModel
 
 from .pdf_parser import extract_text_from_pdf
 from .tts import synthesize_speech, TTSOptions, TTS_ENGINE_CHOICES, get_vibevoice_large
+from .vibevoice_tts import get_vibevoice_tts, VibeVoiceOptions
 
 APP_TITLE = "AudioPaper API"
 
@@ -65,6 +66,21 @@ class SynthesizeRequest(BaseModel):
 @app.get("/api/health")
 def health():
     return {"status": "ok", "engines": TTS_ENGINE_CHOICES}
+
+
+@app.get("/api/voices")
+def list_voices():
+    """List all available voice personas for VibeVoice"""
+    try:
+        vibevoice_tts = get_vibevoice_tts()
+        voices = vibevoice_tts.get_available_voices()
+        return {
+            "voices": voices,
+            "total": len(voices),
+            "engine": "vibevoice_direct"
+        }
+    except Exception as e:
+        return {"voices": {}, "total": 0, "error": str(e), "engine": "vibevoice_direct"}
 
 
 @app.get("/api/files")
@@ -182,6 +198,64 @@ async def api_audiobook(
     # Set correct media type based on output format
     media_type = "audio/mpeg" if output_format == "mp3" else "audio/wav"
     return FileResponse(out_path, media_type=media_type, filename=filename)
+
+
+@app.post("/api/audiobook/vibevoice")
+async def api_audiobook_vibevoice(
+    pdf_file: UploadFile | None = File(default=None),
+    url: str | None = Form(default=None),
+    voice_persona: str = Form(default="en-Maya_woman"),
+    cfg_scale: float = Form(default=1.3),
+    ddpm_steps: int = Form(default=10),
+    output_format: str = Form(default="mp3"),
+    chunk_size: int = Form(default=500),
+    drop_headers_footers: bool = Form(default=True),
+    two_column: bool = Form(default=True),
+    drop_captions: bool = Form(default=True),
+    min_body_font_size: float = Form(default=9.5),
+):
+    """Generate audiobook using VibeVoice directly with voice persona selection"""
+    pdf_bytes = await _get_pdf_bytes(pdf_file, url)
+    if pdf_bytes is None:
+        raise HTTPException(400, detail="Provide either 'pdf_file' or 'url'.")
+
+    # Extract text
+    text, meta = extract_text_from_pdf(
+        pdf_bytes,
+        drop_headers_footers=drop_headers_footers,
+        two_column=two_column,
+        drop_captions=drop_captions,
+        min_body_font_size=min_body_font_size,
+    )
+    if not text.strip():
+        raise HTTPException(422, detail="No extractable text. If scanned, run OCR first.")
+
+    try:
+        # Use VibeVoice directly
+        vibevoice_tts = get_vibevoice_tts()
+        
+        # Create VibeVoice options
+        vibevoice_opts = VibeVoiceOptions(
+            voice_persona=voice_persona,
+            cfg_scale=cfg_scale,
+            ddpm_steps=ddpm_steps,
+            output_format=output_format,
+            chunk_size=chunk_size
+        )
+        
+        # Generate speech
+        out_path = vibevoice_tts.synthesize_speech(text, vibevoice_opts)
+        
+        # Log where the file was saved
+        print(f"VibeVoice audiobook file saved to: {out_path}")
+        
+        filename = _safe_filename(meta.get("title") or "audiobook") + f".{output_format}"
+        # Set correct media type based on output format
+        media_type = "audio/mpeg" if output_format == "mp3" else "audio/wav"
+        return FileResponse(out_path, media_type=media_type, filename=filename)
+        
+    except Exception as e:
+        raise HTTPException(500, detail=f"VibeVoice synthesis failed: {str(e)}")
 
 
 async def _get_pdf_bytes(pdf_file: UploadFile | None, url: str | None) -> bytes | None:

@@ -32,18 +32,18 @@ The model can synthesize speech up to **90 minutes** long with up to **4 distinc
   <img src="Figures/VibeVoice.jpg" alt="VibeVoice Overview" height="250px" style="margin-right: 10px;">
 </p>
 
-### 🔥 News
+### News
 
-- **[2025-08-26] 🎉 We Open Source the [VibeVoice-7B-Preview](https://huggingface.co/WestZhang/VibeVoice-Large-pt) model weights!**
-- **[2025-08-28] 🎉 We provide a [Colab](https://colab.research.google.com/github/microsoft/VibeVoice/blob/main/demo/VibeVoice_colab.ipynb) script for easy access to our model. Due to GPU memory limitations, only VibeVoice-1.5B is supported.**
+- **[2025-08-26] We Open Source the [VibeVoice-7B-Preview](https://huggingface.co/WestZhang/VibeVoice-Large-pt) model weights!**
+- **[2025-08-28] We provide a [Colab](https://colab.research.google.com/github/microsoft/VibeVoice/blob/main/demo/VibeVoice_colab.ipynb) script for easy access to our model. Due to GPU memory limitations, only VibeVoice-1.5B is supported.**
 
-### 📋 TODO
+### TODO
 
 - [ ] Merge models into official Hugging Face repository
 - [ ] Release example training code and documentation
 - [ ] VibePod:  End-to-end solution that creates podcasts from documents, webpages, or even a simple topic.
 
-### 🎵 Demo Examples
+### Demo Examples
 
 
 **Video Demo**
